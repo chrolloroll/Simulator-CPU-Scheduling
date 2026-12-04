@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator CPU Scheduling - Editorial OS Edition</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Playfair Display, Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-cream: #FAF9F5;
+      --grid-line: rgba(24, 24, 27, 0.06);
+      --ink-black: #18181B;
+      --pastel-sage: #C5D6A8;
+      --pastel-blue: #C4D9E6;
+      --pastel-amber: #F5E6B8;
+      --pastel-lavender: #DCD6F7;
+      --pastel-slate: #E4E4E7;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-cream);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--ink-black);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-editorial {
+      font-family: 'Playfair Display', serif;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Kartu Editorial Modern */
+    .editorial-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--ink-black);
+      border-radius: 16px;
+      box-shadow: 4px 4px 0px var(--ink-black);
+    }
+
+    /* Tombol Pill & Kartu Editorial */
+    .btn-editorial {
+      font-weight: 600;
+      border: 1.5px solid var(--ink-black);
+      border-radius: 9999px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 2px 2px 0px var(--ink-black);
+    }
+
+    .btn-editorial:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px var(--ink-black);
+    }
+
+    .btn-editorial:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px var(--ink-black);
+    }
+
+    .btn-sage { background-color: var(--pastel-sage); color: var(--ink-black); }
+    .btn-blue { background-color: var(--pastel-blue); color: var(--ink-black); }
+    .btn-amber { background-color: var(--pastel-amber); color: var(--ink-black); }
+    .btn-lavender { background-color: var(--pastel-lavender); color: var(--ink-black); }
+    .btn-white { background-color: #FFFFFF; color: var(--ink-black); }
+    .btn-dark { background-color: var(--ink-black); color: #FFFFFF; }
+
+    /* Kartu Pilihan Algoritma */
+    .algo-card {
+      border: 1.5px solid var(--ink-black);
+      border-radius: 14px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      background-color: #FFFFFF;
+      box-shadow: 2px 2px 0px var(--ink-black);
+    }
+
+    .algo-card:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px var(--ink-black);
+    }
+
+    .algo-card.is-selected {
+      background-color: var(--pastel-sage);
+      box-shadow: 4px 4px 0px var(--ink-black);
+      transform: translate(-1px, -1px);
+    }
+
+    /* Input Form */
+    .editorial-input {
+      width: 100%;
+      background-color: #FAF9F5;
+      border: 1.5px solid var(--ink-black);
+      border-radius: 10px;
+      padding: 0.5rem 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--ink-black);
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .editorial-input:focus {
+      outline: none;
+      background-color: #FFFFFF;
+      box-shadow: 2px 2px 0px var(--ink-black);
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-reveal {
+      animation: fadeSlideUp 0.3s ease forwards;
+    }
+
+    #toastNotification {
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+  </style>
+</head>
+<body class="py-8 sm:py-10 px-4 sm:px-6 lg:px-8">
+
+  <!-- Toast Notifikasi -->
+  <div id="toastNotification" class="fixed top-5 right-5 z-50 pointer-events-none opacity-0 translate-y-[-14px]">
+    <div id="toastInner" class="bg-white text-[#18181B] border-[1.5px] border-[#18181B] shadow-[3px_3px_0px_#18181B] font-semibold text-xs sm:text-sm px-4 py-3 rounded-full flex items-center gap-2">
+      <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-[#C5D6A8] border border-[#18181B]"></span>
+      <span id="toastMessage">Pesan notifikasi</span>
+    </div>
+  </div>
+
+  <!-- Kontainer Utama -->
+  <main class="max-w-[1060px] mx-auto space-y-7">
+
+    <!-- HEADER EDITORIAL BERSIH -->
+    <header class="text-center space-y-3.5 pt-2 pb-1">
+      <div class="inline-flex items-center gap-2 bg-white border-[1.5px] border-[#18181B] px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#C5D6A8] border border-[#18181B]"></span>
+        <span>Proyek Sistem Operasi</span>
+      </div>
+
+      <h1 class="font-editorial font-black text-3xl sm:text-5xl tracking-tight text-[#18181B] leading-tight">
+        Simulator <span class="underline decoration-[#C4D9E6] decoration-[6px] underline-offset-4">CPU Scheduling</span>
+      </h1>
+
+      <p class="max-w-2xl mx-auto text-xs sm:text-sm text-zinc-600 font-medium leading-relaxed">
+        Evaluasi penjadwalan proses <strong class="text-[#18181B]">FCFS, SJF, SRTF, Priority, dan Round Robin</strong> lengkap dengan Gantt Chart dan perhitungan metrik performa standar Sistem Operasi.
+      </p>
+
+      <div class="pt-1">
+        <span class="inline-block bg-[#C4D9E6]/60 border border-[#18181B] px-4 py-1 rounded-full text-xs font-semibold text-[#18181B]">
+          Konvensi Kebijakan: Nilai <strong class="font-mono-code">Priority</strong> lebih kecil menunjukkan prioritas eksekusi lebih tinggi
+        </span>
+      </div>
+    </header>
+
+    <!-- BAGIAN 1: DATA PROSES -->
+    <section class="editorial-card p-5 sm:p-7">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-zinc-200">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-full bg-[#C4D9E6] border-[1.5px] border-[#18181B] font-mono-code font-bold text-sm flex items-center justify-center shrink-0">
+            01
+          </span>
+          <div>
+            <h2 class="font-editorial font-extrabold text-xl sm:text-2xl text-[#18181B]">
+              Parameter Input Proses
+            </h2>
+            <p class="text-xs text-zinc-500 font-medium">
+              Tentukan atribut PID, Arrival Time, Burst Time, dan Priority tiap proses
+            </p>
+          </div>
+        </div>
+
+        <!-- Tombol Preset Dataset & Kontrol -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="loadTemplateData()" class="btn-editorial btn-blue px-3.5 py-1.5 text-xs">
+            Data Contoh (4 Proses)
+          </button>
+          <button type="button" onclick="loadDataset1()" class="btn-editorial btn-lavender px-3.5 py-1.5 text-xs">
+            Dataset 1 (3 Proses)
+          </button>
+          <button type="button" onclick="addProcessRow()" class="btn-editorial btn-sage px-3.5 py-1.5 text-xs">
+            + Tambah Proses
+          </button>
+          <button type="button" onclick="resetProcesses()" class="btn-editorial btn-white px-3.5 py-1.5 text-xs">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabel Input -->
+      <div class="mt-5">
+        <div class="hidden sm:grid sm:grid-cols-12 gap-3 px-3 pb-2 text-[11px] font-mono-code font-bold uppercase tracking-wider text-zinc-500">
+          <div class="col-span-3">PID</div>
+          <div class="col-span-3">Arrival Time</div>
+          <div class="col-span-3">Burst Time</div>
+          <div class="col-span-2">Priority</div>
+          <div class="col-span-1 text-center">Hapus</div>
+        </div>
+
+        <div id="processList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- BAGIAN 2: PEMILIHAN ALGORITMA -->
+    <section class="editorial-card p-5 sm:p-7">
+      <div class="flex items-center gap-3 pb-5 border-b border-zinc-200">
+        <span class="w-8 h-8 rounded-full bg-[#F5E6B8] border-[1.5px] border-[#18181B] font-mono-code font-bold text-sm flex items-center justify-center shrink-0">
+          02
+        </span>
+        <div>
+          <h2 class="font-editorial font-extrabold text-xl sm:text-2xl text-[#18181B]">
+            Algoritma Penjadwalan CPU
+          </h2>
+          <p class="text-xs text-zinc-500 font-medium">
+            Pilih satu algoritma penjadwalan atau jalankan komparasi seluruh algoritma
+          </p>
+        </div>
+      </div>
+
+      <!-- Grid 6 Pilihan Algoritma -->
+      <div id="algoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 mt-5">
+        <button type="button" data-algo="FCFS" onclick="selectAlgorithm('FCFS')" class="algo-card p-4 text-left flex items-start justify-between gap-2">
+          <div>
+            <div class="font-bold text-base text-[#18181B]">FCFS</div>
+            <div class="text-xs text-zinc-600 mt-0.5">First Come, First Served • Non-Preemptive</div>
+          </div>
+          <span class="selected-dot hidden w-3 h-3 rounded-full bg-[#18181B] shrink-0 mt-1"></span>
+        </button>
+
+        <button type="button" data-algo="SJF" onclick="selectAlgorithm('SJF')" class="algo-card p-4 text-left flex items-start justify-between gap-2">
+          <div>
+            <div class="font-bold text-base text-[#18181B]">SJF</div>
+            <div class="text-xs text-zinc-600 mt-0.5">Shortest Job First • Non-Preemptive</div>
+          </div>
+          <span class="selected-dot hidden w-3 h-3 rounded-full bg-[#18181B] shrink-0 mt-1"></span>
+        </button>
+
+        <button type="button" data-algo="SRTF" onclick="selectAlgorithm('SRTF')" class="algo-card p-4 text-left flex items-start justify-between gap-2">
+          <div>
+            <div class="font-bold text-base text-[#18181B]">SRTF</div>
+            <div class="text-xs text-zinc-600 mt-0.5">Shortest Remaining Time First • Preemptive</div>
+          </div>
+          <span class="selected-dot hidden w-3 h-3 rounded-full bg-[#18181B] shrink-0 mt-1"></span>
+        </button>
+
+        <button type="button" data-algo="Priority" onclick="selectAlgorithm('Priority')" class="algo-card is-selected p-4 text-left flex items-start justify-between gap-2">
+          <div>
+            <div class="font-bold text-base text-[#18181B]">Priority Scheduling</div>
+            <div class="text-xs text-zinc-700 mt-0.5">Prioritas Terkecil • Non-Preemptive</div>
+          </div>
+          <span class="selected-dot w-3 h-3 rounded-full bg-[#18181B] shrink-0 mt-1"></span>
+        </button>
+
+        <button type="button" data-algo="Round Robin" onclick="selectAlgorithm('Round Robin')" class="algo-card p-4 text-left flex items-start justify-between gap-2">
+          <div>
+            <div class="font-bold text-base text-[#18181B]">Round Robin</div>
+            <div class="text-xs text-zinc-600 mt-0.5">Time-Sharing Queue • Preemptive</div>
+          </div>
+          <span class="selected-dot hidden w-3 h-3 rounded-full bg-[#18181B] shrink-0 mt-1"></span>
+        </button>
+
+        <button type="button" data-algo="Compare" onclick="selectAlgorithm('Compare')" class="algo-card p-4 text-left flex items-start justify-between gap-2">
+          <div>
+            <div class="font-bold text-base text-[#18181B]">Bandingkan Semua</div>
+            <div class="text-xs text-zinc-600 mt-0.5">Evaluasi Rata-Rata 5 Algoritma</div>
+          </div>
+          <span class="selected-dot hidden w-3 h-3 rounded-full bg-[#18181B] shrink-0 mt-1"></span>
+        </button>
+      </div>
+
+      <!-- Bar Kontrol Time Quantum & Eksekusi -->
+      <div class="mt-6 pt-5 border-t border-zinc-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div id="quantumWrapper" class="flex items-center gap-3 bg-[#FAF9F5] px-4 py-2 rounded-xl border border-[#18181B] transition-opacity">
+          <label for="quantumInput" class="font-semibold text-xs sm:text-sm text-[#18181B] whitespace-nowrap">
+            Time Quantum (q):
+          </label>
+          <input
+            type="number"
+            id="quantumInput"
+            min="1"
+            value="4"
+            class="editorial-input w-20 text-center py-1"
+          />
+          <span class="text-xs text-zinc-500 hidden md:inline">
+            Khusus Round Robin & Komparasi
+          </span>
+        </div>
+
+        <button type="button" onclick="runSimulation()" class="btn-editorial btn-dark px-7 py-3 text-sm tracking-wide w-full sm:w-auto">
+          Jalankan Simulasi →
+        </button>
+      </div>
+    </section>
+
+    <!-- BAGIAN 3: HASIL PENJADWALAN (STANDAR AKADEMIS SISTEM OPERASI) -->
+    <section id="resultSection" class="editorial-card p-5 sm:p-7 hidden animate-reveal">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 border-b border-zinc-200">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-full bg-[#C5D6A8] border-[1.5px] border-[#18181B] font-mono-code font-bold text-sm flex items-center justify-center shrink-0">
+            03
+          </span>
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h2 id="resultTitle" class="font-editorial font-extrabold text-xl sm:text-2xl text-[#18181B]">
+                Hasil Penjadwalan CPU
+              </h2>
+              <span id="resultModeBadge" class="text-xs font-mono-code font-semibold px-3 py-0.5 rounded-full bg-[#C4D9E6] border border-[#18181B] text-[#18181B]">
+                Non-Preemptive
+              </span>
+            </div>
+            <p id="resultSubtitle" class="text-xs text-zinc-600 font-medium mt-0.5">
+              Diagram Gantt, tabel metrik proses, dan nilai rata-rata performa CPU
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Konten Hasil Dinamis -->
+      <div id="resultContent" class="mt-6 space-y-6"></div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center text-zinc-500 text-xs font-medium pt-1 pb-4">
+      Simulator CPU Scheduling • Proyek Sistem Operasi
+    </footer>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & PALET WARNA PROSES (TANPA PINK)
+    // =========================================================================
+    let selectedAlgorithm = "Priority";
+
+    // Palet warna editorial lembut (sage, sky blue, warm sand, lavender, mint, apricot, slate)
+    const PID_PALETTE = [
+      { bg: "#C4D9E6", text: "#18181B" }, // Soft Sky Blue
+      { bg: "#C5D6A8", text: "#18181B" }, // Soft Sage Green
+      { bg: "#F5E6B8", text: "#18181B" }, // Warm Sand
+      { bg: "#DCD6F7", text: "#18181B" }, // Soft Lavender
+      { bg: "#B8E0D2", text: "#18181B" }, // Soft Mint
+      { bg: "#F3D5B5", text: "#18181B" }, // Soft Apricot
+      { bg: "#D4E2D4", text: "#18181B" }, // Pale Moss
+      { bg: "#E2E8F0", text: "#18181B" }  // Cool Slate
+    ];
+
+    // =========================================================================
+    // 2. NOTIFIKASI TOAST
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message, type = "error") {
+      const box = document.getElementById("toastNotification");
+      const dot = document.getElementById("toastDot");
+      const msg = document.getElementById("toastMessage");
+
+      msg.textContent = message;
+      dot.style.backgroundColor = type === "success" ? "#C5D6A8" : "#F5E6B8";
+
+      box.classList.remove("opacity-0", "translate-y-[-14px]");
+      box.classList.add("opacity-100", "translate-y-0");
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add("opacity-0", "translate-y-[-14px]");
+        box.classList.remove("opacity-100", "translate-y-0");
+      }, 2800);
+    }
+
+    // =========================================================================
+    // 3. MANAJEMEN INPUT PROSES & PRESET
+    // =========================================================================
+    function addProcessRow(pid = "", arrival = 0, burst = 1, priority = 1) {
+      const container = document.getElementById("processList");
+      const rowNum = container.children.length + 1;
+      const defaultPid = pid || `P${rowNum}`;
+
+      const row = document.createElement("div");
+      row.className = "process-row grid grid-cols-2 sm:grid-cols-12 gap-3 items-center bg-[#FAF9F5] p-3 sm:px-3 sm:py-2.5 rounded-xl border border-zinc-300";
+
+      row.innerHTML = `
+        <div class="col-span-1 sm:col-span-3">
+          <label class="block sm:hidden text-[11px] font-mono-code font-bold uppercase text-zinc-500 mb-1">PID</label>
+          <input type="text" class="editorial-input pid-input uppercase" value="${defaultPid}" placeholder="P${rowNum}" />
+        </div>
+        <div class="col-span-1 sm:col-span-3">
+          <label class="block sm:hidden text-[11px] font-mono-code font-bold uppercase text-zinc-500 mb-1">Arrival Time</label>
+          <input type="number" min="0" class="editorial-input arrival-input" value="${arrival}" />
+        </div>
+        <div class="col-span-1 sm:col-span-3">
+          <label class="block sm:hidden text-[11px] font-mono-code font-bold uppercase text-zinc-500 mb-1">Burst Time</label>
+          <input type="number" min="1" class="editorial-input burst-input" value="${burst}" />
+        </div>
+        <div class="col-span-1 sm:col-span-2">
+          <label class="block sm:hidden text-[11px] font-mono-code font-bold uppercase text-zinc-500 mb-1">Priority</label>
+          <input type="number" min="0" class="editorial-input priority-input" value="${priority}" />
+        </div>
+        <div class="col-span-2 sm:col-span-1 flex justify-end sm:justify-center">
+          <button type="button" onclick="removeProcessRow(this)" title="Hapus Proses" class="btn-editorial btn-white w-8 h-8 text-xs font-mono-code">
+            ✕
+          </button>
+        </div>
+      `;
+
+      container.appendChild(row);
+    }
+
+    function removeProcessRow(button) {
+      const container = document.getElementById("processList");
+      if (container.children.length <= 1) {
+        showToast("Minimal harus terdapat 1 proses.");
+        return;
+      }
+      button.closest(".process-row").remove();
+    }
+
+    // Preset Dataset 2 (Template Bawaan 4 Proses)
+    function loadTemplateData() {
+      const container = document.getElementById("processList");
+      container.innerHTML = "";
+      const dataContoh = [
+        { pid: "P1", arrival: 0, burst: 8, priority: 3 },
+        { pid: "P2", arrival: 1, burst: 4, priority: 1 },
+        { pid: "P3", arrival: 2, burst: 9, priority: 4 },
+        { pid: "P4", arrival: 3, burst: 5, priority: 2 }
+      ];
+      dataContoh.forEach(p => addProcessRow(p.pid, p.arrival, p.burst, p.priority));
+      showToast("Data Contoh (4 Proses) dimuat.", "success");
+    }
+
+    // Preset Dataset 1 (Percobaan 3 Proses)
+    function loadDataset1() {
+      const container = document.getElementById("processList");
+      container.innerHTML = "";
+      const dataset1 = [
+        { pid: "P1", arrival: 0, burst: 5, priority: 2 },
+        { pid: "P2", arrival: 1, burst: 3, priority: 1 },
+        { pid: "P3", arrival: 2, burst: 2, priority: 3 }
+      ];
+      dataset1.forEach(p => addProcessRow(p.pid, p.arrival, p.burst, p.priority));
+      showToast("Dataset 1 (3 Proses) dimuat.", "success");
+    }
+
+    function resetProcesses() {
+      const container = document.getElementById("processList");
+      container.innerHTML = "";
+      addProcessRow("P1", 0, 1, 1);
+      document.getElementById("resultSection").classList.add("hidden");
+      showToast("Tabel proses di-reset.", "success");
+    }
+
+    function selectAlgorithm(algo) {
+      selectedAlgorithm = algo;
+      document.querySelectorAll(".algo-card").forEach(card => {
+        const dot = card.querySelector(".selected-dot");
+        if (card.dataset.algo === algo) {
+          card.classList.add("is-selected");
+          dot.classList.remove("hidden");
+        } else {
+          card.classList.remove("is-selected");
+          dot.classList.add("hidden");
+        }
+      });
+
+      const quantumWrapper = document.getElementById("quantumWrapper");
+      if (algo === "Round Robin" || algo === "Compare") {
+        quantumWrapper.classList.remove("opacity-60");
+        quantumWrapper.classList.add("bg-[#F5E6B8]/45");
+      } else {
+        quantumWrapper.classList.add("opacity-60");
+        quantumWrapper.classList.remove("bg-[#F5E6B8]/45");
+      }
+    }
+
+    function readProcessesFromUI() {
+      const rows = document.querySelectorAll(".process-row");
+      const processes = [];
+      const usedIds = new Set();
+
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const pidRaw = row.querySelector(".pid-input").value.trim().toUpperCase();
+        const pid = pidRaw || `P${i + 1}`;
+        const arrival = parseInt(row.querySelector(".arrival-input").value, 10);
+        const burst = parseInt(row.querySelector(".burst-input").value, 10);
+        const priority = parseInt(row.querySelector(".priority-input").value, 10);
+
+        if (!pid || pid === "IDLE") {
+          showToast(`Baris ${i + 1}: PID tidak boleh kosong atau bernama IDLE.`);
+          return null;
+        }
+        if (usedIds.has(pid)) {
+          showToast(`PID "${pid}" duplikat! Gunakan PID yang berbeda.`);
+          return null;
+        }
+        if (isNaN(arrival) || arrival < 0) {
+          showToast(`Proses ${pid}: Arrival Time harus >= 0.`);
+          return null;
+        }
+        if (isNaN(burst) || burst <= 0) {
+          showToast(`Proses ${pid}: Burst Time harus > 0.`);
+          return null;
+        }
+        if (isNaN(priority) || priority < 0) {
+          showToast(`Proses ${pid}: Priority harus >= 0.`);
+          return null;
+        }
+
+        usedIds.add(pid);
+        processes.push({
+          pid,
+          arrival,
+          burst,
+          priority,
+          remaining: burst,
+          firstStart: -1,
+          completion: 0,
+          inputIndex: i
+        });
+      }
+
+      return processes;
+    }
+
+    // =========================================================================
+    // 4. ALGORITMA PENJADWALAN CPU (STANDAR SISTEM OPERASI)
+    // =========================================================================
+    function cloneProcesses(procs) {
+      return procs.map(p => ({ ...p }));
+    }
+
+    function addSegment(gantt, pid, start, end) {
+      if (end <= start) return;
+      if (gantt.length > 0 && gantt[gantt.length - 1].pid === pid && gantt[gantt.length - 1].end === start) {
+        gantt[gantt.length - 1].end = end;
+      } else {
+        gantt.push({ pid, start, end });
+      }
+    }
+
+    function runNonPreemptive(baseProcs, algorithm) {
+      const processes = cloneProcesses(baseProcs);
+      let time = 0;
+      let completed = 0;
+      const gantt = [];
+      const n = processes.length;
+
+      while (completed < n) {
+        const ready = processes.filter(p => p.arrival <= time && p.remaining > 0);
+
+        if (ready.length === 0) {
+          const nextArrival = Math.min(...processes.filter(p => p.remaining > 0).map(p => p.arrival));
+          addSegment(gantt, "IDLE", time, nextArrival);
+          time = nextArrival;
+          continue;
+        }
+
+        ready.sort((a, b) => {
+          if (algorithm === "FCFS") {
+            return (a.arrival - b.arrival) || (a.inputIndex - b.inputIndex);
+          } else if (algorithm === "SJF") {
+            return (a.burst - b.burst) || (a.arrival - b.arrival) || (a.inputIndex - b.inputIndex);
+          } else if (algorithm === "Priority") {
+            return (a.priority - b.priority) || (a.arrival - b.arrival) || (a.inputIndex - b.inputIndex);
+          }
+          return 0;
+        });
+
+        const chosen = ready[0];
+        if (chosen.firstStart === -1) {
+          chosen.firstStart = time;
+        }
+
+        const finish = time + chosen.burst;
+        addSegment(gantt, chosen.pid, time, finish);
+        time = finish;
+        chosen.remaining = 0;
+        chosen.completion = time;
+        completed += 1;
+      }
+
+      return { processes, gantt };
+    }
+
+    function runSRTF(baseProcs) {
+      const processes = cloneProcesses(baseProcs);
+      let time = 0;
+      let completed = 0;
+      const gantt = [];
+      const n = processes.length;
+
+      while (completed < n) {
+        const ready = processes.filter(p => p.arrival <= time && p.remaining > 0);
+
+        if (ready.length === 0) {
+          const nextArrival = Math.min(...processes.filter(p => p.remaining > 0).map(p => p.arrival));
+          addSegment(gantt, "IDLE", time, nextArrival);
+          time = nextArrival;
+          continue;
+        }
+
+        ready.sort((a, b) =>
+          (a.remaining - b.remaining) || (a.arrival - b.arrival) || (a.inputIndex - b.inputIndex)
+        );
+
+        const chosen = ready[0];
+        if (chosen.firstStart === -1) {
+          chosen.firstStart = time;
+        }
+
+        addSegment(gantt, chosen.pid, time, time + 1);
+        chosen.remaining -= 1;
+        time += 1;
+
+        if (chosen.remaining === 0) {
+          chosen.completion = time;
+          completed += 1;
+        }
+      }
+
+      return { processes, gantt };
+    }
+
+    function runRoundRobin(baseProcs, quantum) {
+      const processes = cloneProcesses(baseProcs);
+      const ordered = [...processes].sort((a, b) => (a.arrival - b.arrival) || (a.inputIndex - b.inputIndex));
+      const queue = [];
+      const gantt = [];
+      let time = 0;
+      let nextProcess = 0;
+      let completed = 0;
+      const n = ordered.length;
+
+      function admitArrivals(currentTime) {
+        while (nextProcess < n && ordered[nextProcess].arrival <= currentTime) {
+          queue.push(ordered[nextProcess]);
+          nextProcess += 1;
+        }
+      }
+
+      while (completed < n) {
+        admitArrivals(time);
+
+        if (queue.length === 0) {
+          const nextArrival = ordered[nextProcess].arrival;
+          addSegment(gantt, "IDLE", time, nextArrival);
+          time = nextArrival;
+          admitArrivals(time);
+          continue;
+        }
+
+        const current = queue.shift();
+        if (current.firstStart === -1) {
+          current.firstStart = time;
+        }
+
+        const duration = Math.min(quantum, current.remaining);
+        addSegment(gantt, current.pid, time, time + duration);
+        time += duration;
+        current.remaining -= duration;
+
+        admitArrivals(time);
+
+        if (current.remaining > 0) {
+          queue.push(current);
+        } else {
+          current.completion = time;
+          completed += 1;
+        }
+      }
+
+      return { processes, gantt };
+    }
+
+    function executeAlgorithm(name, baseProcs, quantum) {
+      if (name === "FCFS" || name === "SJF" || name === "Priority") {
+        return runNonPreemptive(baseProcs, name);
+      } else if (name === "SRTF") {
+        return runSRTF(baseProcs);
+      } else if (name === "Round Robin") {
+        return runRoundRobin(baseProcs, quantum);
+      }
+      return null;
+    }
+
+    function calculateMetrics(processes) {
+      const ordered = [...processes].sort((a, b) => a.inputIndex - b.inputIndex);
+      const rows = ordered.map(p => {
+        const turnaround = p.completion - p.arrival;
+        const waiting = turnaround - p.burst;
+        const response = p.firstStart - p.arrival;
+        return {
+          pid: p.pid,
+          arrival: p.arrival,
+          burst: p.burst,
+          priority: p.priority,
+          completion: p.completion,
+          turnaround,
+          waiting,
+          response
+        };
+      });
+
+      const count = rows.length;
+      const averages = {
+        turnaround: rows.reduce((sum, r) => sum + r.turnaround, 0) / count,
+        waiting: rows.reduce((sum, r) => sum + r.waiting, 0) / count,
+        response: rows.reduce((sum, r) => sum + r.response, 0) / count
+      };
+
+      return { rows, averages };
+    }
+
+    // =========================================================================
+    // 5. RENDER GANTT CHART & TABEL METRIK STANDAR SISTEM OPERASI
+    // =========================================================================
+    function getColorMap(baseProcs) {
+      const map = {};
+      baseProcs.forEach((p, idx) => {
+        map[p.pid] = PID_PALETTE[idx % PID_PALETTE.length];
+      });
+      map["IDLE"] = { bg: "#F4F4F5", text: "#71717A" };
+      return map;
+    }
+
+    function runSimulation() {
+      const baseProcs = readProcessesFromUI();
+      if (!baseProcs) return;
+
+      const quantum = parseInt(document.getElementById("quantumInput").value, 10);
+      if ((selectedAlgorithm === "Round Robin" || selectedAlgorithm === "Compare") && (isNaN(quantum) || quantum <= 0)) {
+        showToast("Time Quantum (q) harus bilangan bulat > 0.");
+        return;
+      }
+
+      const resultSection = document.getElementById("resultSection");
+      const resultTitle = document.getElementById("resultTitle");
+      const resultModeBadge = document.getElementById("resultModeBadge");
+      const resultSubtitle = document.getElementById("resultSubtitle");
+
+      resultSection.classList.remove("hidden");
+
+      if (selectedAlgorithm === "Compare") {
+        resultTitle.textContent = "Perbandingan Performa Algoritma";
+        resultModeBadge.textContent = `Time Quantum = ${quantum}`;
+        resultSubtitle.textContent = "Komparasi rata-rata Turnaround Time, Waiting Time, dan Response Time";
+        renderComparisonView(baseProcs, quantum);
+      } else {
+        const algoMeta = {
+          "FCFS": { title: "First Come, First Served (FCFS)", badge: "Non-Preemptive", desc: "Penjadwalan berdasarkan urutan waktu kedatangan proses (Arrival Time)." },
+          "SJF": { title: "Shortest Job First (SJF)", badge: "Non-Preemptive", desc: "Memilih proses pada ready queue dengan Burst Time terkecil hingga selesai." },
+          "SRTF": { title: "Shortest Remaining Time First (SRTF)", badge: "Preemptive", desc: "Versi preemptive SJF yang mengevaluasi sisa Burst Time pada setiap satuan waktu." },
+          "Priority": { title: "Priority Scheduling", badge: "Non-Preemptive", desc: "Mendahulukan proses pada ready queue dengan nilai prioritas tertinggi (angka terkecil)." },
+          "Round Robin": { title: "Round Robin (RR)", badge: `Preemptive • q = ${quantum}`, desc: `Setiap proses dieksekusi bergantian dalam antrean FIFO dengan batas quantum ${quantum} satuan waktu.` }
+        };
+
+        const info = algoMeta[selectedAlgorithm];
+        resultTitle.textContent = info.title;
+        resultModeBadge.textContent = info.badge;
+        resultSubtitle.textContent = info.desc;
+
+        const { processes, gantt } = executeAlgorithm(selectedAlgorithm, baseProcs, quantum);
+        const { rows, averages } = calculateMetrics(processes);
+        renderSingleView(baseProcs, gantt, rows, averages);
+      }
+
+      resultSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function renderSingleView(baseProcs, gantt, rows, averages) {
+      const container = document.getElementById("resultContent");
+      const colorMap = getColorMap(baseProcs);
+      const totalTime = gantt.length > 0 ? gantt[gantt.length - 1].end : 1;
+
+      const legendHtml = baseProcs.map((p, idx) => {
+        const c = PID_PALETTE[idx % PID_PALETTE.length];
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border border-[#18181B] text-xs font-mono-code font-semibold" style="background-color: ${c.bg};">
+            ${p.pid}
+          </span>
+        `;
+      }).join("");
+
+      const ganttBlocksHtml = gantt.map((seg, idx) => {
+        const duration = seg.end - seg.start;
+        const widthPct = Math.max((duration / totalTime) * 100, 6);
+        const style = colorMap[seg.pid];
+        const borderLeftClass = idx === 0 ? "border-l-[1.5px]" : "";
+
+        return `
+          <div class="flex flex-col shrink-0" style="width: ${widthPct}%; min-width: 58px;">
+            <div
+              class="h-14 ${borderLeftClass} border-r-[1.5px] border-y-[1.5px] border-[#18181B] flex flex-col items-center justify-center px-1.5 text-center"
+              style="background-color: ${style.bg}; color: ${style.text};"
+              title="Proses ${seg.pid}: t = ${seg.start} s/d t = ${seg.end} (Durasi: ${duration})"
+            >
+              <span class="font-mono-code font-bold text-sm">${seg.pid}</span>
+              <span class="text-[10px] font-mono-code text-zinc-700">(${duration})</span>
+            </div>
+
+            <!-- Skala Waktu (Timeline Axis) -->
+            <div class="relative h-6 font-mono-code text-xs font-semibold text-[#18181B]">
+              <span class="absolute left-0 -translate-x-1/2 flex flex-col items-center">
+                <span class="w-[1.5px] h-1.5 bg-[#18181B]"></span>
+                <span class="mt-0.5">${seg.start}</span>
+              </span>
+              ${idx === gantt.length - 1 ? `
+                <span class="absolute right-0 translate-x-1/2 flex flex-col items-center">
+                  <span class="w-[1.5px] h-1.5 bg-[#18181B]"></span>
+                  <span class="mt-0.5">${seg.end}</span>
+                </span>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const tableRowsHtml = rows.map((r, idx) => {
+        const c = colorMap[r.pid];
+        const rowBg = idx % 2 === 1 ? "bg-[#FAF9F5]" : "bg-white";
+        return `
+          <tr class="${rowBg} border-b border-zinc-200 text-sm font-mono-code">
+            <td class="py-3 px-4 font-bold">
+              <span class="inline-block px-2.5 py-0.5 rounded border border-[#18181B] text-xs" style="background-color: ${c.bg};">
+                ${r.pid}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-center">${r.arrival}</td>
+            <td class="py-3 px-4 text-center">${r.burst}</td>
+            <td class="py-3 px-4 text-center">${r.priority}</td>
+            <td class="py-3 px-4 text-center font-bold">${r.completion}</td>
+            <td class="py-3 px-4 text-center font-bold">${r.turnaround}</td>
+            <td class="py-3 px-4 text-center font-bold">${r.waiting}</td>
+            <td class="py-3 px-4 text-center font-bold">${r.response}</td>
+          </tr>
+        `;
+      }).join("");
+
+      container.innerHTML = `
+        <!-- 1. GANTT CHART -->
+        <div class="bg-[#FAF9F5] border-[1.5px] border-[#18181B] rounded-xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="font-bold text-sm sm:text-base text-[#18181B]">
+                Gantt Chart Eksekusi CPU
+              </h3>
+              <p class="text-xs text-zinc-500">Representasi urutan alokasi CPU terhadap garis waktu (t)</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">${legendHtml}</div>
+          </div>
+
+          <div class="overflow-x-auto pb-1 px-3">
+            <div class="flex items-stretch min-w-full">
+              ${ganttBlocksHtml}
+            </div>
+          </div>
+
+          <div class="mt-3 pt-3 border-t border-zinc-200 text-xs text-zinc-600 font-mono-code">
+            <span class="font-sans font-semibold text-[#18181B]">Urutan Segmen:</span>
+            ${gantt.map(s => `${s.pid}[${s.start}-${s.end}]`).join(" → ")}
+          </div>
+        </div>
+
+        <!-- 2. TABEL METRIK PENJADWALAN -->
+        <div class="border-[1.5px] border-[#18181B] rounded-xl overflow-hidden">
+          <div class="bg-[#18181B] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-sm">Tabel Perhitungan Metrik Proses</span>
+            <span class="text-[11px] font-mono-code text-zinc-300">TAT = CT - AT | WT = TAT - BT | RT = FirstStart - AT</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#FAF9F5] border-b-[1.5px] border-[#18181B] font-mono-code font-bold text-xs uppercase text-[#18181B]">
+                  <th class="py-3 px-4">PID</th>
+                  <th class="py-3 px-4 text-center" title="Arrival Time">Arrival (AT)</th>
+                  <th class="py-3 px-4 text-center" title="Burst Time">Burst (BT)</th>
+                  <th class="py-3 px-4 text-center" title="Priority">Priority</th>
+                  <th class="py-3 px-4 text-center" title="Completion Time">Completion (CT)</th>
+                  <th class="py-3 px-4 text-center" title="Turnaround Time">Turnaround (TAT)</th>
+                  <th class="py-3 px-4 text-center" title="Waiting Time">Waiting (WT)</th>
+                  <th class="py-3 px-4 text-center" title="Response Time">Response (RT)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${tableRowsHtml}
+              </tbody>
+              <tfoot>
+                <tr class="bg-[#C5D6A8]/55 border-t-[1.5px] border-[#18181B] font-mono-code font-bold text-sm text-[#18181B]">
+                  <td colspan="5" class="py-3 px-4 text-right font-sans text-xs uppercase tracking-wider">
+                    Nilai Rata-Rata (Average):
+                  </td>
+                  <td class="py-3 px-4 text-center">${averages.turnaround.toFixed(2)}</td>
+                  <td class="py-3 px-4 text-center">${averages.waiting.toFixed(2)}</td>
+                  <td class="py-3 px-4 text-center">${averages.response.toFixed(2)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. RINGKASAN KARTU METRIK RATA-RATA -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-[#C4D9E6]/50 border-[1.5px] border-[#18181B] rounded-xl p-4">
+            <div class="text-xs font-semibold text-zinc-700">Average Turnaround Time</div>
+            <div class="font-mono-code font-bold text-2xl text-[#18181B] mt-1">${averages.turnaround.toFixed(2)}</div>
+            <div class="text-[11px] text-zinc-600 mt-1">Rata-rata total waktu proses di dalam sistem</div>
+          </div>
+
+          <div class="bg-[#F5E6B8]/60 border-[1.5px] border-[#18181B] rounded-xl p-4">
+            <div class="text-xs font-semibold text-zinc-700">Average Waiting Time</div>
+            <div class="font-mono-code font-bold text-2xl text-[#18181B] mt-1">${averages.waiting.toFixed(2)}</div>
+            <div class="text-[11px] text-zinc-600 mt-1">Rata-rata waktu tunggu proses di ready queue</div>
+          </div>
+
+          <div class="bg-[#C5D6A8]/60 border-[1.5px] border-[#18181B] rounded-xl p-4">
+            <div class="text-xs font-semibold text-zinc-700">Average Response Time</div>
+            <div class="font-mono-code font-bold text-2xl text-[#18181B] mt-1">${averages.response.toFixed(2)}</div>
+            <div class="text-[11px] text-zinc-600 mt-1">Rata-rata waktu hingga eksekusi pertama CPU</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderComparisonView(baseProcs, quantum) {
+      const container = document.getElementById("resultContent");
+      const algoNames = ["FCFS", "SJF", "SRTF", "Priority", "Round Robin"];
+      const results = {};
+
+      algoNames.forEach(name => {
+        const { processes } = executeAlgorithm(name, baseProcs, quantum);
+        const { averages } = calculateMetrics(processes);
+        results[name] = averages;
+      });
+
+      const minTat = Math.min(...algoNames.map(n => results[n].turnaround));
+      const minWt = Math.min(...algoNames.map(n => results[n].waiting));
+      const minRt = Math.min(...algoNames.map(n => results[n].response));
+
+      const bestTatAlgo = algoNames.filter(n => Math.abs(results[n].turnaround - minTat) < 1e-9).join(", ");
+      const bestWtAlgo = algoNames.filter(n => Math.abs(results[n].waiting - minWt) < 1e-9).join(", ");
+      const bestRtAlgo = algoNames.filter(n => Math.abs(results[n].response - minRt) < 1e-9).join(", ");
+
+      const tableRowsHtml = algoNames.map((name, idx) => {
+        const avg = results[name];
+        const isBestTat = Math.abs(avg.turnaround - minTat) < 1e-9;
+        const isBestWt = Math.abs(avg.waiting - minWt) < 1e-9;
+        const isBestRt = Math.abs(avg.response - minRt) < 1e-9;
+        const rowBg = idx % 2 === 1 ? "bg-[#FAF9F5]" : "bg-white";
+
+        return `
+          <tr class="${rowBg} border-b border-zinc-200 text-sm font-mono-code">
+            <td class="py-3.5 px-5 font-sans font-bold text-[#18181B]">${name}</td>
+            <td class="py-3.5 px-5 text-center ${isBestTat ? "bg-[#C5D6A8]/60 font-bold" : ""}">
+              ${avg.turnaround.toFixed(2)}
+            </td>
+            <td class="py-3.5 px-5 text-center ${isBestWt ? "bg-[#C5D6A8]/60 font-bold" : ""}">
+              ${avg.waiting.toFixed(2)}
+            </td>
+            <td class="py-3.5 px-5 text-center ${isBestRt ? "bg-[#C5D6A8]/60 font-bold" : ""}">
+              ${avg.response.toFixed(2)}
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      container.innerHTML = `
+        <div class="border-[1.5px] border-[#18181B] rounded-xl overflow-hidden">
+          <div class="bg-[#18181B] text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-sm">Tabel Perbandingan Rata-Rata Metrik</span>
+            <span class="text-xs text-zinc-300">Sel hijau menandakan nilai rata-rata paling optimal (terkecil)</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#FAF9F5] border-b-[1.5px] border-[#18181B] font-mono-code font-bold text-xs uppercase text-[#18181B]">
+                  <th class="py-3.5 px-5">Algoritma</th>
+                  <th class="py-3.5 px-5 text-center">Avg Turnaround Time</th>
+                  <th class="py-3.5 px-5 text-center">Avg Waiting Time</th>
+                  <th class="py-3.5 px-5 text-center">Avg Response Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${tableRowsHtml}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-[#FAF9F5] border-[1.5px] border-[#18181B] rounded-xl p-4 sm:p-5 space-y-2 text-xs sm:text-sm">
+          <div class="font-bold text-[#18181B]">Ringkasan Algoritma Optimal Berdasarkan Dataset:</div>
+          <ul class="list-disc list-inside space-y-1 text-zinc-700 font-medium">
+            <li><strong class="text-[#18181B]">Average Turnaround Time Terendah:</strong> <span class="font-mono-code font-bold">${bestTatAlgo}</span> (${minTat.toFixed(2)})</li>
+            <li><strong class="text-[#18181B]">Average Waiting Time Terendah:</strong> <span class="font-mono-code font-bold">${bestWtAlgo}</span> (${minWt.toFixed(2)})</li>
+            <li><strong class="text-[#18181B]">Average Response Time Terendah:</strong> <span class="font-mono-code font-bold">${bestRtAlgo}</span> (${minRt.toFixed(2)})</li>
+          </ul>
+        </div>
+      `;
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadTemplateData();
+      selectAlgorithm("Priority");
+    });
+  </script>
+</body>
+</html>
